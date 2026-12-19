@@ -47,7 +47,7 @@ var ICONS = {
   gen:'<path d="m12 3 2.2 5.1 5.5.5-4.2 3.6 1.3 5.4L12 14.8 7.2 17.6l1.3-5.4L4.3 8.6l5.5-.5L12 3Z"/>',
   dev:'<path d="m8.5 8.5-4 3.5 4 3.5M15.5 8.5l4 3.5-4 3.5M13.5 5.5l-3 13"/>',
   img:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 4.6-4.2 3.2 2.9 3-2.7L20 17.5"/>',
-  game:'<rect x="2.5" y="7" width="19" height="10" rx="4"/><path d="M7.5 10v4M5.5 12h4"/><circle cx="16" cy="11" r=".9"/><circle cx="18" cy="13.5" r=".9"/>',
+  game:'<rect x="3.5" y="6.5" width="17" height="11" rx="5"/><path d="M7.5 10.3v3.4M5.8 12h3.4"/><circle cx="15.6" cy="10.9" r=".85"/><circle cx="17.4" cy="13.1" r=".85"/>',
   all:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>'
 };
 function icon(k){ return '<svg viewBox="0 0 24 24">'+(ICONS[k]||ICONS.dev)+'</svg>'; }
