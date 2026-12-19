@@ -89,6 +89,16 @@ registerTool({
   link: 'https://bko-cn.github.io/bko/d/'
 });
 
+// 已收录：守夜人（站内页面，单文件）
+registerTool({
+  id: 'nightwatch',
+  name: '守夜人',
+  cat: 'game',
+  tags: ['网页版','剧情','单文件'],
+  desc: '灯塔守夜人，进来直接玩，不用下载',
+  link: 'games/nightwatch.html'
+});
+
 // 添加条目的结构示例（拷贝后改字段即可）：
 // registerTool({
 //   id: 'unique-name',
@@ -99,7 +109,8 @@ registerTool({
 //   html: '<div class="card">...</div>',
 //   mount: function(root){ 在这里绑定输入、计算与输出 }
 // });
-// 如果是跳到外部页面，只写 link，把 html / mount 去掉。
+// 如果是跳到外部页面或站内单独页面，只写 link，把 html / mount 去掉。
+// link 写相对路径时指向本仓库里的文件，写 https:// 开头时跳到外部站点。
 
 /* ================= 导出到全局 ================= */
 window.TBX = {

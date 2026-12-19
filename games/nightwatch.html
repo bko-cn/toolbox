@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html 
+⌄
+⌄
+⌄
+⌄
+⌄
+⌄
+⌄
+⌄
+⌄
+lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>灯塔守夜人 · Lighthouse Keeper</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<style>
+:root{
+  --night:#050a14; --deep:#0a1626; --panel:rgba(7,15,28,.82);
+  --gold:#ffc45e; --gold-bright:#ffe9b8; --oil:#f0a93e;
+  --danger:#ff5c5c; --teal:#8fd6c4; --ember:#ffd271; --brass:#b98a4e;
+  --ink:#e9f0ff; --ink-dim:#8fa3c4;
+  --line:rgba(255,196,94,.22);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#02050b;color:var(--ink);
+  font-family:'Noto Sans SC',system-ui,sans-serif;overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 40%,#0a1626 0%,#040810 70%,#02050b 100%)}
+#stage{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#wrap{position:relative;aspect-ratio:1280/760;width:min(100vw,calc(100vh*1280/760));max-height:100vh}
+canvas{display:block;width:100%;height:100%;border-radius:4px;touch-action:none;cursor:crosshair}
+
+/* ---------- HUD ---------- */
+.hud{position:absolute;inset:0;pointer-events:none;font-size:15px}
+.hud .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:8px 12px;backdrop-filter:blur(4px)}
+#hud-tl{position:absolute;top:14px;left:14px;min-width:178px}
+#phase-name{font-family:'Noto Serif SC',serif;font-weight:700;font-size:17px;color:var(--gold-bright);
+  letter-spacing:2px}
+#clock{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;
+  color:#fff;text-shadow:0 0 14px rgba(255,196,94,.35)}
+#clock small{font-size:13px;color:var(--ink-dim);font-weight:400;margin-left:6px}
+#hud-kills{margin-top:5px;font-size:13px;color:var(--ink-dim)}
+#hud-kills b{color:var(--ember);font-size:15px}
+#hud-tr{position:absolute;top:14px;right:14px;width:210px;text-align:right}
+#lv-line{font-size:13px;color:var(--ink-dim);margin-bottom:5px}
+#lv-line b{color:var(--gold);font-size:17px;font-family:'Noto Serif SC',serif}
+.bar{height:9px;border-radius:5px;background:rgba(255,255,255,.09);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:5px;transition:width .12s linear}
+#xp-bar i{background:linear-gradient(90deg,#b98a4e,var(--ember))}
+#hud-bl{position:absolute;left:14px;bottom:14px;width:240px}
+.meter{display:flex;align-items:center;gap:8px;margin-top:7px}
+.meter svg{flex:none;width:20px;height:20px}
+.meter .bar{flex:1;height:11px}
+.meter span{width:42px;text-align:right;font-size:12px;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+#hull-bar i{background:linear-gradient(90deg,#c84d4d,#ff8a6b)}
+#oil-bar i{background:linear-gradient(90deg,#c07b22,#ffc45e)}
+#oil-bar.low i{background:linear-gradient(90deg,#a83a2f,#ff6b54)}
+#hud-br{position:absolute;right:14px;bottom:14px;display:flex;gap:10px;pointer-events:auto}
+.btn{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:7px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--ink);
+  font-family:inherit;font-size:14px;padding:10px 14px;cursor:pointer;min-height:44px;
+  transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{background:rgba(255,196,94,.12);border-color:rgba(255,196,94,.5)}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn svg{width:18px;height:18px}
+#flare-btn b{color:var(--gold);font-variant-numeric:tabular-nums}
+#hint-toast{position:absolute;top:18px;left:50%;transform:translateX(-50%);
+  background:rgba(8,16,30,.92);border:1px solid var(--line);border-radius:999px;
+  padding:9px 22px;font-size:14.5px;color:var(--gold-bright);letter-spacing:1px;
+  opacity:0;transition:opacity .35s;white-space:nowrap;max-width:80%;text-align:center}
+#hint-toast.show{opacity:1}
+#overheat-warn{position:absolute;top:64px;left:50%;transform:translateX(-50%);
+  color:var(--danger);font-weight:700;letter-spacing:4px;font-size:18px;
+  text-shadow:0 0 16px rgba(255,92,92,.7);opacity:0;transition:opacity .2s}
+#overheat-warn.show{opacity:1;animation:pulse .5s infinite alternate}
+@keyframes pulse{from{opacity:.55}to{opacity:1}}
+
+/* ---------- 覆盖层 ---------- */
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 45%,rgba(8,18,34,.92),rgba(2,5,11,.97));
+  text-align:center;padding:24px;z-index:20;overflow:auto}
+.overlay.hidden{display:none}
+.title{font-family:'Noto Serif SC',serif;font-weight:900;font-size:clamp(34px,5.4vw,68px);
+  letter-spacing:10px;color:var(--gold-bright);
+  text-shadow:0 0 40px rgba(255,196,94,.45),0 2px 0 #5a3d12}
+.subtitle{font-size:clamp(13px,1.5vw,16px);letter-spacing:6px;color:var(--ink-dim);margin:10px 0 26px}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 26px;
+  max-width:720px;margin:0 auto 26px;font-size:14px;color:var(--ink-dim);text-align:left}
+.help div{display:flex;gap:9px;align-items:flex-start}
+.help svg{width:17px;height:17px;flex:none;margin-top:2px;color:var(--gold)}
+.help b{color:var(--ink);font-weight:500}
+.bigbtn{font-family:'Noto Serif SC',serif;font-weight:700;font-size:20px;letter-spacing:4px;
+  padding:14px 52px;border-radius:12px;background:linear-gradient(180deg,#ffd479,#e8a53e);
+  color:#241503;border:none;cursor:pointer;box-shadow:0 0 34px rgba(255,180,70,.35),inset 0 1px 0 rgba(255,255,255,.5);
+  transition:transform .08s,box-shadow .2s;min-height:50px}
+.bigbtn:hover{transform:translateY(-2px);box-shadow:0 0 48px rgba(255,180,70,.55),inset 0 1px 0 rgba(255,255,255,.5)}
+.bigbtn:active{transform:scale(.97)}
+.best{margin-top:16px;font-size:13px;color:var(--ink-dim);letter-spacing:1px}
+.best b{color:var(--ember)}
+
+/* 升级卡 */
+#levelup-ui{z-index:30}
+#levelup-ui h2{font-family:'Noto Serif SC',serif;font-size:26px;letter-spacing:8px;color:var(--gold-bright);
+  margin-bottom:6px;text-shadow:0 0 24px rgba(255,196,94,.4)}
+#levelup-ui p.sub{color:var(--ink-dim);font-size:14px;letter-spacing:2px;margin-bottom:26px}
+.cards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.card{width:218px;background:linear-gradient(180deg,rgba(20,32,52,.96),rgba(9,17,31,.96));
+  border:1px solid var(--line);border-radius:14px;padding:22px 18px 18px;cursor:pointer;
+  transition:transform .12s,border-color .15s,box-shadow .15s;pointer-events:auto}
+.card:hover{transform:translateY(-5px);border-color:var(--gold);box-shadow:0 10px 40px rgba(255,180,70,.18)}
+.card .ico{width:52px;height:52px;margin:0 auto 12px;color:var(--gold)}
+.card h3{font-family:'Noto Serif SC',serif;font-size:19px;letter-spacing:2px;color:var(--gold-bright);margin-bottom:8px}
+.card p{font-size:13px;color:var(--ink-dim);line-height:1.6;min-height:42px}
+.rank{margin-top:12px;display:flex;gap:5px;justify-content:center}
+.rank i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.14)}
+.rank i.on{background:var(--gold);box-shadow:0 0 8px rgba(255,196,94,.7)}
+.card .key{margin-top:10px;font-size:11px;color:#5d708f;letter-spacing:2px}
+
+/* 结算 */
+#end-ui h2{font-family:'Noto Serif SC',serif;font-weight:900;font-size:clamp(34px,5vw,56px);
+  letter-spacing:12px;margin-bottom:8px}
+#end-ui.win h2{color:var(--gold-bright);text-shadow:0 0 44px rgba(255,210,120,.6)}
+#end-ui.lose h2{color:#e88a83;text-shadow:0 0 40px rgba(255,92,92,.4)}
+#end-ui .quote{color:var(--ink-dim);font-size:14px;letter-spacing:2px;margin-bottom:24px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:12px;max-width:720px;margin:0 auto 28px}
+.stat{background:rgba(15,26,44,.75);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:14px 10px}
+.stat b{display:block;font-size:25px;color:#fff;font-variant-numeric:tabular-nums;font-family:'Noto Serif SC',serif}
+.stat span{font-size:12px;color:var(--ink-dim);letter-spacing:1px}
+.rowbtns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.ghostbtn{padding:14px 30px;border-radius:12px;background:transparent;border:1px solid var(--line);
+  color:var(--ink);font-family:inherit;font-size:15px;letter-spacing:3px;cursor:pointer;min-height:50px}
+.ghostbtn:hover{border-color:var(--gold);color:var(--gold-bright)}
+
+/* 暂停 */
+#pause-ui h2{font-family:'Noto Serif SC',serif;letter-spacing:10px;font-size:38px;color:var(--gold-bright);margin-bottom:24px}
+
+/* 调试 */
+#debug{position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:15;
+  font-size:12px;color:var(--ink-dim);pointer-events:auto;opacity:.82}
+#debug summary{cursor:pointer;letter-spacing:1px;padding:4px 8px}
+#debug .body{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:4px;
+  display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+#debug label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#debug select{background:#0c1729;color:var(--ink);border:1px solid var(--line);border-radius:5px;
+  font-family:inherit;font-size:12px;padding:2px 4px}
+#corner-tip{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  font-size:11.5px;color:#4c607f;letter-spacing:1px;pointer-events:none}
+@media (max-width:760px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  #hud-bl{width:160px}.hud{font-size:13px}
+  #hud-tr{width:140px}#debug{display:none}
+  #hint-toast{font-size:12.5px;white-space:normal;width:70%}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="wrap">
+      <canvas id="game" width="1280" height="760"></canvas>
+
+      <div class="hud" id="hud">
+        <div class="panel" id="hud-tl">
+          <div id="phase-name">黄昏</div>
+          <div id="clock">10:00<small>距天亮</small></div>
+          <div id="hud-kills">击退海怪 <b id="kills">0</b></div>
+        </div>
+        <div class="panel" id="hud-tr">
+          <div id="lv-line">灯塔等级 <b id="lv">1</b></div>
+          <div class="bar" id="xp-bar"><i style="width:0%"></i></div>
+        </div>
+        <div class="panel" id="hud-bl">
+          <div class="meter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ff8a6b" stroke-width="1.8"><path d="M4 21V10l8-6 8 6v11h-5v-7h-6v7z"/></svg>
+            <div class="bar" id="hull-bar"><i style="width:100%"></i></div>
+            <span id="hull-txt">100</span>
+          </div>
+          <div class="meter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffc45e" stroke-width="1.8"><path d="M9 2h6l-1 6h4L8 22l2-10H6z"/></svg>
+            <div class="bar" id="oil-bar"><i style="width:100%"></i></div>
+            <span id="oil-txt">100</span>
+          </div>
+        </div>
+        <div id="hud-br">
+          <button class="btn" id="flare-btn" title="信号弹（空格）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="5"/><path d="M12 8V4M10 4h4M6.3 9.3 3.5 7.5M17.7 9.3l2.8-1.8"/></svg>
+            信号弹 <b id="flare-txt">1</b>
+          </button>
+          <button class="btn" id="pause-btn" title="暂停（P / Esc）">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          </button>
+        </div>
+        <div id="hint-toast"></div>
+        <div id="overheat-warn">灯 火 过 热</div>
+        <div id="corner-tip">移动瞄准 · 按住开灯 · 空格信号弹 · P 暂停</div>
+      </div>
+
+      <!-- 调试面板 -->
+      <details id="debug"><summary>调试</summary>
+        <div class="body">
+          <label>刷怪倍率
+            <select id="dbg-spawn"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+          </label>
+          <label><input type="checkbox" id="dbg-god"> 灯塔无敌</label>
+          <label><input type="checkbox" id="dbg-range"> 显示射程</label>
+        </div>
+      </details>
+
+      <!-- 主菜单 -->
+      <div class="overlay" id="menu-ui">
+        <div class="title">灯塔守夜人</div>
+        <div class="subtitle">LIGHTHOUSE KEEPER · 活到天亮</div>
+        <div class="help">
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><b>移动鼠标 / 手指</b>控制灯光方向</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0z"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg><b>按住</b>开灯烧怪，<b>松开</b>泵油回充</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v8M9 8l3-3 3 3M5 17h14M7 21h10"/></svg><b>灯油耗尽会过热熄灯</b>，别硬撑</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="5"/><path d="M12 8V4M10 4h4"/></svg><b>空格</b>发射信号弹，全屏救急</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.4 6.6H21l-5.3 4 2 6.4L12 15.6 6.3 19l2-6.4L3 8.6h6.6z"/></svg>拾取磷火升级，<b>三选一</b>改造灯塔</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>守满 <b>10 分钟</b>，天亮即生还</div>
+        </div>
+        <button class="bigbtn" id="start-btn">开 始 守 夜</button>
+        <div class="best" id="best-record"></div>
+      </div>
+
+      <!-- 升级 -->
+      <div class="overlay hidden" id="levelup-ui">
+        <h2>灯 塔 改 造</h2>
+        <p class="sub">磷火积蓄了新的力量，选择一项</p>
+        <div class="cards" id="cards"></div>
+      </div>
+
+      <!-- 暂停 -->
+      <div class="overlay hidden" id="pause-ui">
+        <h2>暂 停</h2>
+        <div class="rowbtns">
+          <button class="bigbtn" id="resume-btn">继 续 守 夜</button>
+          <button class="ghostbtn" id="restart-pause">重新开始</button>
+        </div>
+      </div>
+
+      <!-- 结算 -->
+      <div class="overlay hidden" id="end-ui">
+        <h2 id="end-title"></h2>
+        <div class="quote" id="end-quote"></div>
+        <div class="stats" id="end-stats"></div>
+        <div class="rowbtns">
+          <button class="bigbtn" id="restart-btn">再 守 一 夜</button>
+        </div>
+        <div class="best" id="end-best"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+ * 灯塔守夜人 · ruleset_id: lighthouse-v1
+ * 数值与 sim_balance.py 同源，修改需双向同步。
+ * ========================================================= */
+const RULESET = {
+  rulesetId: 'lighthouse-v1',
+  runSeconds: 600,
+  world: { w: 1280, h: 760, cx: 640, cy: 380, spawnDist: 760 },
+  tower: { hull: 100, radius: 34, glow: 100 },
+  lamp: { oilMax: 100, drain: 7, regen: 16, overheat: 1.5, range: 360, halfAngle: 22, dps: 22 },
+  sideLamp: { dpsRatio: 0.28, rangeRatio: 0.8, halfAngle: 12, spin: 70 },
+  flare: { count: 1, damage: 40, stun: 2.5 },
+  enemies: {
+    crawler: { hp: 12, speed: 36, dmg: 8,  ember: 1, radius: 12 },
+    stalker: { hp: 8,  speed: 88, dmg: 6,  ember: 1, radius: 10 },
+    bulwark: { hp: 70, speed: 22, dmg: 22, ember: 5, radius: 18 }
+  },
+  hpScale: t => 1 + 0.6 * t / 600,
+  spawnBudget: t => 0.5 + 1.6 * Math.pow(t / 600, 1.8),
+  groupSize: (rng, t) => {
+    if (t < 120) return 1;
+    if (t < 300) return rng() < 0.6 ? 1 : 2;
+    if (t < 480) return rng() < 0.4 ? 2 : 3;
+    return rng() < 0.5 ? 3 : 4;
+  },
+  composition: t => {
+    if (t < 60)  return [['crawler',1]];
+    if (t < 180) return [['crawler',.75],['stalker',.25]];
+    if (t < 360) return [['crawler',.55],['stalker',.25],['bulwark',.20]];
+    return [['crawler',.50],['stalker',.25],['bulwark',.25]];
+  },
+  xpNeed: lv => Math.ceil(3 * Math.pow(1.32, lv))
+};
+
+const UPGRADES = [
+  { id:'dmg',    name:'聚焦棱镜', max:5, desc:'光束每秒伤害 +9',
+    icon:'<path d="M12 3 4 21h16z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9v6M9.5 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
+  { id:'angle',  name:'扩光镜',  max:4, desc:'光束张角 +5°，照得更宽',
+    icon:'<path d="M3 20a18 18 0 0 1 0-16M21 20a18 18 0 0 0 0-16M12 20v-8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
+  { id:'range',  name:'长明透镜', max:4, desc:'光束射程 +50',
+    icon:'<circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
+  { id:'focus',  name:'灼热焦点', max:1, desc:'光束中心区域造成 1.75 倍伤害',
+    icon:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/>' },
+  { id:'side',   name:'巡夜副灯', max:2, desc:'加装一盏自动旋转的副灯（28% 伤害）',
+    icon:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 9V3M15 12h6M12 15v6M9 12H3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
+  { id:'oilCap', name:'扩容油舱', max:4, desc:'灯油上限 +25，并立即补满',
+    icon:'<rect x="7" y="5" width="10" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 5V3h4v2M10 10h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
+  { id:'oilEff', name:'精炼灯油', max:3, desc:'开灯油耗 -15%',
+    icon:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>' },
+  { id:'pump',   name:'快速泵油', max:3, desc:'关灯回油速度 +28%',
+    icon:'<path d="M4 14a8 8 0 0 1 14-5M20 10a8 8 0 0 1-14 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M17 4v5h-5M7 20v-5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
+  { id:'hull',   name:'加固塔身', max:4, desc:'塔身上限 +25，并修复 15 点',
+    icon:'<path d="M4 21V10l8-6 8 6v11h-5v-7h-6v7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>' },
+  { id:'flare',  name:'信号弹补给', max:3, desc:'信号弹 +1',
+    icon:'<circle cx="12" cy="13" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 8V4M10 4h4M6.3 9.3 3.5 7.5M17.7 9.3l2.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' }
+];
+
+const PHASES = [
+  [0,   '黄昏',   '海雾初起'],
+  [60,  '入夜',   '潮声不对'],
+  [180, '深夜',   '甲壳兽现身'],
+  [360, '狂潮',   '它们成群结队'],
+  [540, '黎明前', '再撑最后一分钟']
+];
+
+/* ---------------- 画布与预渲染 ---------------- */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = 1280, H = 760, CX = 640, CY = 380;
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = W * DPR; canvas.height = H * DPR;
+ctx.scale(DPR, DPR);
+
+function makeGlow(color, alpha) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32,32,0,32,32,32);
+  grd.addColorStop(0, color.replace('ALPHA', alpha));
+  grd.addColorStop(0.5, color.replace('ALPHA', alpha*0.45));
+  grd.addColorStop(1, color.replace('ALPHA', 0));
+  g.fillStyle = grd; g.fillRect(0,0,64,64);
+  return c;
+}
+const SPR = {
+  eyeTeal: makeGlow('rgba(150,255,236,ALPHA)', .9),
+  eyeRed:  makeGlow('rgba(255,107,94,ALPHA)', .95),
+  eyeAmber:makeGlow('rgba(255,176,102,ALPHA)', .9),
+  ember:   makeGlow('rgba(255,210,113,ALPHA)', 1),
+  fog: null
+};
+(function makeFog(){
+  const c = document.createElement('canvas'); c.width = c.height = 200;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(100,100,10,100,100,100);
+  grd.addColorStop(0,'rgba(120,150,190,0.10)');
+  grd.addColorStop(.6,'rgba(100,130,170,0.05)');
+  grd.addColorStop(1,'rgba(80,110,150,0)');
+  g.fillStyle=grd; g.fillRect(0,0,200,200);
+  SPR.fog = c;
+})();
+
+/* ---------------- 游戏状态 ---------------- */
+let G = null;
+let state = 'menu';           // menu | playing | levelup | paused | over
+let rafId = null, lastTs = 0, acc = 0;
+const STEP = 1/60;
+const debug = { spawnMult: 1, god: false, showRange: false };
+
+function rng(){ return Math.random(); }
+function angDiff(a,b){ let d=(a-b)%(Math.PI*2); if(d<0)d+=Math.PI*2; if(d>Math.PI)d=Math.PI*2-d; return d; }
+function dist(x,y){ return Math.hypot(x-CX,y-CY); }
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+
+function newGame(){
+  G = {
+    t: 0, hull: RULESET.tower.hull, hullMax: RULESET.tower.hull,
+    oil: RULESET.lamp.oilMax, oilMax: RULESET.lamp.oilMax,
+    drain: RULESET.lamp.drain, regen: RULESET.lamp.regen,
+    overheatLeft: 0,
+    range: RULESET.lamp.range, halfAngle: RULESET.lamp.halfAngle, dps: RULESET.lamp.dps,
+    flares: RULESET.flare.count, sideLamps: 0, focus: false,
+    overheatLock: false,
+    overheatLock: false,
+    levels: Object.fromEntries(UPGRADES.map(u=>[u.id,0])),
+    aim: -Math.PI/2, lampOn: false, pointerActive: false,
+    sideAngle: 0,
+    enemies: [], embers: [], particles: [], floaters: [],
+    fog: Array.from({length:85},()=>({
+      x:rng()*W, y:rng()*H, r:70+rng()*120, s:3+rng()*8,
+      a:rng()*Math.PI*2, drift:0.3+rng()*0.7, warm:0
+    })),
+    spawnAcc: 0, waveRemain: 0, waveAngle: 0,
+    xp: 0, lv: 0, pendingLevel: 0,
+    kills: 0, leaks: 0, overheats: 0, flareUsed: 0, lampOnTime: 0,
+    flash: 0, shake: 0,
+    hintsFired: new Set(),
+    hintQueue: [],
+    ended: false, endWin: false,
+    upgradeChoices: []
+  };
+}
+
+/* ---------------- 输入 ---------------- */
+const wrap = document.getElementById('wrap');
+function pointerPos(e){
+  const r = canvas.getBoundingClientRect();
+  const cx = (e.touches?e.touches[0].clientX:e.clientX);
+  const cy = (e.touches?e.touches[0].clientY:e.clientY);
+  return { x:(cx-r.left)/r.width*W, y:(cy-r.top)/r.height*H };
+}
+function setAimFromPointer(e){
+  const p = pointerPos(e);
+  G.aim = Math.atan2(p.y-CY, p.x-CX);
+}
+wrap.addEventListener('pointerdown', e=>{
+  if(state!=='playing') return;
+  if(e.target.closest('.btn,.panel,.card,details,.overlay')) return;
+  G.pointerActive = true; setAimFromPointer(e); e.preventDefault();
+});
+wrap.addEventListener('pointermove', e=>{
+  if(state!=='playing'||!G) return;
+  setAimFromPointer(e);
+});
+window.addEventListener('pointerup', ()=>{ if(G){ G.pointerActive=false; G.overheatLock=false; } });
+window.addEventListener('pointercancel', ()=>{ if(G){ G.pointerActive=false; G.overheatLock=false; } });
+
+window.addEventListener('keydown', e=>{
+  if(e.code==='Space'){
+    e.preventDefault();
+    if(state==='playing') fireFlare();
+  } else if(e.code==='KeyP'||e.code==='Escape'){
+    if(state==='playing') pauseGame();
+    else if(state==='paused') resumeGame();
+  } else if(state==='levelup' && ['Digit1','Digit2','Digit3'].includes(e.code)){
+    const i = +e.code.slice(5)-1;
+    if(G.upgradeChoices[i]) chooseUpgrade(G.upgradeChoices[i]);
+  } else if(e.code==='Enter'){
+    if(state==='menu') startGame();
+    else if(state==='over') startGame();
+  }
+});
+
+document.getElementById('flare-btn').addEventListener('click', ()=>{ if(state==='playing') fireFlare(); });
+document.getElementById('pause-btn').addEventListener('click', ()=>{ if(state==='playing') pauseGame(); });
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+document.getElementById('restart-pause').addEventListener('click', startGame);
+document.getElementById('resume-btn').addEventListener('click', resumeGame);
+document.getElementById('dbg-spawn').addEventListener('change', e=> debug.spawnMult=+e.target.value);
+document.getElementById('dbg-god').addEventListener('change', e=> debug.god=e.target.checked);
+document.getElementById('dbg-range').addEventListener('change', e=> debug.showRange=e.target.checked);
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && state==='playing') pauseGame(); });
+
+/* ---------------- 状态切换 ---------------- */
+function startGame(){
+  newGame();
+  hideAll();
+  state='playing';
+  setHudVisible(true);
+  lastTs=0; acc=0;
+  startLoop();
+  pushHint('移动鼠标瞄准，按住开灯烧退海怪', 4.5);
+}
+function pauseGame(){
+  if(state!=='playing') return;
+  state='paused'; stopLoop();
+  document.getElementById('pause-ui').classList.remove('hidden');
+}
+function resumeGame(){
+  if(state!=='paused') return;
+  document.getElementById('pause-ui').classList.add('hidden');
+  state='playing'; lastTs=0; startLoop();
+}
+function hideAll(){
+  ['menu-ui','levelup-ui','pause-ui','end-ui'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+}
+function setHudVisible(v){ document.getElementById('hud').style.display = v?'block':'none'; }
+
+function openLevelUp(){
+  state='levelup'; stopLoop();
+  const pool = UPGRADES.filter(u=>G.levels[u.id]<u.max);
+  const shuffled = pool.slice().sort(()=>rng()-.5).slice(0,3);
+  G.upgradeChoices = shuffled.map(u=>u.id);
+  const box = document.getElementById('cards');
+  box.innerHTML='';
+  shuffled.forEach((u,i)=>{
+    const lv=G.levels[u.id];
+    const d=document.createElement('div');
+    d.className='card';
+    d.innerHTML=`<div class="ico"><svg viewBox="0 0 24 24">${u.icon}</svg></div>
+      <h3>${u.name}</h3><p>${u.desc}</p>
+      <div class="rank">${Array.from({length:u.max},(_,k)=>`<i class="${k<lv?'on':''}"></i>`).join('')}</div>
+      <div class="key">按 ${i+1} 选择</div>`;
+    d.addEventListener('click', ()=>chooseUpgrade(u.id));
+    box.appendChild(d);
+  });
+  document.getElementById('levelup-ui').classList.remove('hidden');
+}
+function chooseUpgrade(id){
+  const u = UPGRADES.find(x=>x.id===id);
+  G.levels[id]++;
+  switch(id){
+    case 'dmg': G.dps+=9; break;
+    case 'angle': G.halfAngle+=5; break;
+    case 'range': G.range+=50; break;
+    case 'focus': G.focus=true; break;
+    case 'side': G.sideLamps++; break;
+    case 'oilCap': G.oilMax+=25; G.oil=G.oilMax; break;
+    case 'oilEff': G.drain*=0.85; break;
+    case 'pump': G.regen*=1.28; break;
+    case 'hull': G.hullMax+=25; G.hull=Math.min(G.hullMax,G.hull+15); break;
+    case 'flare': G.flares++; break;
+  }
+  floater(CX, CY-70, u.name, '#ffd271');
+  G.pendingLevel--;
+  document.getElementById('levelup-ui').classList.add('hidden');
+  if(G.pendingLevel>0){ openLevelUp(); }
+  else { state='playing'; lastTs=0; startLoop(); }
+}
+
+function fireFlare(){
+  if(G.flares<=0) return;
+  G.flares--; G.flareUsed++;
+  G.flash=1; G.shake=Math.max(G.shake,7);
+  for(const e of G.enemies){ e.hp-=RULESET.flare.damage; e.stun=RULESET.flare.stun; e.flashed=.5; }
+  for(let i=0;i<40;i++){
+    const a=rng()*Math.PI*2, sp=60+rng()*220;
+    G.particles.push({x:CX,y:CY-40,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,
+      life:.8+rng()*.5,max:1.3,c:'255,225,160',r:2+rng()*2});
+  }
+  pushHint('信号弹升空！海怪短暂眩晕', 2);
+}
+
+function endRun(win){
+  if(G.ended) return;
+  G.ended=true; G.endWin=win;
+  state='over'; stopLoop();
+  const duty = G.t>0 ? Math.round(100*G.lampOnTime/G.t) : 0;
+  const stats=[
+    ['存活时间', fmtTime(Math.min(G.t,RULESET.runSeconds))],
+    ['击退海怪', G.kills],
+    ['灯塔等级', G.lv+1],
+    ['漏网撞击', G.leaks],
+    ['开灯占比', duty+'%'],
+    ['过热次数', G.overheats],
+    ['信号弹', G.flareUsed],
+    ['剩余塔身', Math.max(0,Math.ceil(G.hull))]
+  ];
+  document.getElementById('end-stats').innerHTML =
+    stats.map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
+  const end=document.getElementById('end-ui');
+  end.classList.toggle('win',win); end.classList.toggle('lose',!win);
+  document.getElementById('end-title').textContent = win?'天 亮 了':'灯 塔 熄 灭';
+  document.getElementById('end-quote').textContent = win
+    ? '第一缕晨光穿过海雾，你守住了这座塔。'
+    : '黑暗漫上灯室，潮声里只剩塔的呻吟。';
+  // 最高纪录
+  let best={time:0,kills:0,wins:0};
+  try{ best=JSON.parse(localStorage.getItem('lighthouse-keeper-best-v1')||'null')||best; }catch(_){}
+  const isRecord = win || G.t>best.time;
+  if(win) best.wins++;
+  best.time=Math.max(best.time, Math.min(G.t,RULESET.runSeconds));
+  best.kills=Math.max(best.kills,G.kills);
+  try{ localStorage.setItem('lighthouse-keeper-best-v1',JSON.stringify(best)); }catch(_){}
+  document.getElementById('end-best').innerHTML =
+    `最佳纪录：存活 <b>${fmtTime(best.time)}</b> · 最多击退 <b>${best.kills}</b> · 通关 <b>${best.wins}</b> 次${isRecord?' · 新纪录':''}`;
+  end.classList.remove('hidden');
+}
+
+/* ---------------- 提示 ---------------- */
+const hintEl=document.getElementById('hint-toast');
+let hintTimer=null;
+function pushHint(text,dur=3){
+  G.hintQueue.push({text,dur});
+}
+function tickHints(dt){
+  if(hintEl.classList.contains('show')){
+    G._hintLeft=(G._hintLeft??0)-dt;
+    if(G._hintLeft<=0){ hintEl.classList.remove('show'); hintEl._busy=false; }
+  } else if(G.hintQueue.length){
+    const h=G.hintQueue.shift();
+    hintEl.textContent=h.text; hintEl.classList.add('show');
+    G._hintLeft=h.dur;
+  }
+}
+function fireHint(key,text,dur){
+  if(!G.hintsFired.has(key)){ G.hintsFired.add(key); pushHint(text,dur); }
+}
+
+/* ---------------- 生成 ---------------- */
+function pickKind(t){
+  const r=rng(), comp=RULESET.composition(t);
+  let acc=0;
+  for(const [k,p] of comp){ acc+=p; if(r<=acc) return k; }
+  return comp[0][0];
+}
+function spawnEnemy(angle){
+  const t=G.t, kind=pickKind(t), base=RULESET.enemies[kind], hp=base.hp*RULESET.hpScale(t);
+  G.enemies.push({
+    kind, x:CX+Math.cos(angle)*RULESET.world.spawnDist, y:CY+Math.sin(angle)*RULESET.world.spawnDist,
+    hp, maxHp:hp, speed:base.speed, dmg:base.dmg, ember:base.ember, radius:base.radius,
+    stun:0, flashed:0, wob:rng()*Math.PI*2
+  });
+}
+
+/* ---------------- 更新 ---------------- */
+function update(dt){
+  G.t+=dt;
+  if(G.flash>0) G.flash=Math.max(0,G.flash-dt*1.1);
+  if(G.shake>0) G.shake=Math.max(0,G.shake-dt*22);
+
+  // 刷怪
+  G.spawnAcc += RULESET.spawnBudget(G.t)*debug.spawnMult*dt;
+  while(G.spawnAcc>=1){
+    G.spawnAcc-=1;
+    if(G.waveRemain<=0){
+      G.waveRemain=RULESET.groupSize(rng,G.t);
+      G.waveAngle=rng()*Math.PI*2;
+    }
+    spawnEnemy(G.waveAngle+(rng()-.3)*.3);
+    G.waveRemain--;
+  }
+
+  // 灯油 / 过热
+  const wantOn = G.pointerActive && G.oil>0 && G.overheatLeft<=0 && !G.overheatLock;
+  G.lampOn=wantOn;
+  if(wantOn){
+    G.lampOnTime+=dt;
+    G.oil=Math.max(0,G.oil-G.drain*dt);
+    if(G.oil<=0){ G.overheatLeft=RULESET.lamp.overheat; G.overheatLock=true; G.overheats++; fireHint('overheat','灯油耗尽，过热熄灯！松开鼠标重新点灯',2.2); }
+  } else if(G.overheatLeft>0){
+    G.overheatLeft=Math.max(0,G.overheatLeft-dt);
+  } else if(!G.pointerActive){
+    G.oil=Math.min(G.oilMax,G.oil+G.regen*dt);
+  }
+  G.sideAngle+=dt*RULESET.sideLamp.spin*Math.PI/180;
+
+  // 敌人移动
+  for(const e of G.enemies){
+    if(e.flashed>0) e.flashed-=dt*2;
+    if(e.stun>0){ e.stun-=dt; continue; }
+    const a=Math.atan2(CY-e.y,CX-e.x);
+    let sp=e.speed*dt;
+    e.x+=Math.cos(a)*sp; e.y+=Math.sin(a)*sp;
+    e.wob+=dt*6;
+  }
+
+  // 主灯伤害
+  if(wantOn){
+    for(const e of G.enemies){
+      const d=dist(e.x,e.y);
+      if(d>G.range) continue;
+      const ea=Math.atan2(e.y-CY,e.x-CX);
+      if(angDiff(ea,G.aim)<=G.halfAngle*Math.PI/180){
+        let dmg=G.dps*dt;
+        if(G.focus && angDiff(ea,G.aim)<=G.halfAngle/2*Math.PI/180) dmg*=1.75;
+        e.hp-=dmg;
+      }
+    }
+  }
+  // 副灯伤害（持续等效 28% dps）
+  if(G.sideLamps>0){
+    for(const e of G.enemies){
+      const d=dist(e.x,e.y);
+      if(d>G.range*RULESET.sideLamp.rangeRatio) continue;
+      const ea=Math.atan2(e.y-CY,e.x-CX);
+      for(let s=0;s<G.sideLamps;s++){
+        const sa=G.sideAngle*(s===0?1:-1)+s*Math.PI;
+        if(angDiff(ea,sa)<=RULESET.sideLamp.halfAngle*Math.PI/180){ e.hp-=G.dps*RULESET.sideLamp.dpsRatio*dt; break; }
+      }
+    }
+  }
+
+  // 结算：死亡 / 撞塔
+  const alive=[];
+  for(const e of G.enemies){
+    const d=dist(e.x,e.y);
+    if(e.hp<=0){
+      G.kills++;
+      spawnDeath(e);
+      spawnEmber(e.x,e.y,e.ember);
+      continue;
+    }
+    if(d<=RULESET.tower.radius+e.radius){
+      if(!debug.god) G.hull-=e.dmg;
+      G.leaks++; G.shake=Math.max(G.shake,9);
+      spawnImpact(e.x,e.y);
+      continue;
+    }
+    alive.push(e);
+  }
+  G.enemies=alive;
+
+  // 磷火
+  const embers=[];
+  for(const m of G.embers){
+    m.delay-=dt;
+    const d=dist(m.x,m.y);
+    if(m.delay<=0){
+      m.spd=Math.min(300,m.spd+260*dt);
+      const a=Math.atan2(CY-m.y,CX-m.x);
+      m.x+=Math.cos(a)*m.spd*dt; m.y+=Math.sin(a)*m.spd*dt;
+    }
+    if(d<=RULESET.tower.radius+8){
+      G.xp+=m.worth;
+      for(let i=0;i<3;i++) G.particles.push({x:CX,y:CY,r:2,vx:(rng()-.5)*60,vy:(rng()-.5)*60,life:.3,max:.3,c:'255,210,113'});
+    } else embers.push(m);
+  }
+  G.embers=embers;
+
+  // 粒子
+  const parts=[];
+  for(const p of G.particles){
+    p.life-=dt;
+    p.x+=p.vx*dt; p.y+=p.vy*dt;
+    p.vx*=.96; p.vy*=.96;
+    if(p.life>0) parts.push(p);
+  }
+  G.particles=parts;
+  // 浮字
+  G.floaters=G.floaters.filter(f=>{ f.life-=dt; f.y-=24*dt; return f.life>0; });
+
+  // 升级
+  while(G.xp>=RULESET.xpNeed(G.lv)){
+    G.xp-=RULESET.xpNeed(G.lv);
+    G.lv++; G.pendingLevel++;
+  }
+  if(G.pendingLevel>0 && state==='playing'){ openLevelUp(); return; }
+
+  // 引导提示
+  contextualHints();
+  tickHints(dt);
+
+  // 雾
+  for(const f of G.fog){
+    f.a+=dt*.05*f.drift;
+    f.x+=Math.cos(f.a)*f.s*dt; f.y+=Math.sin(f.a)*f.s*dt*.5;
+    if(f.x<-160)f.x=W+160; if(f.x>W+160)f.x=-160;
+    if(f.y<-160)f.y=H+160; if(f.y>H+160)f.y=-160;
+  }
+
+  // 胜负
+  if(G.hull<=0){ endRun(false); return; }
+  if(G.t>=RULESET.runSeconds){ endRun(true); return; }
+}
+
+function contextualHints(){
+  if(G.kills===0 && G.enemies.length>0) fireHint('first','海怪来了！用灯光持续照射烧退它们',3.5);
+  if(G.oil<30 && G.lampOn) fireHint('oil-low','灯油告急——松开鼠标回油，耗尽会过热',3);
+  if(G.t>55 && G.t<63) fireHint('stalker','疾行者出现：速度极快，提前转灯拦截',3.5);
+  if(G.t>178 && G.t<186) fireHint('bulwark','重甲甲壳兽出现：要持续照射才能烧穿',3.5);
+  if(G.kills===6) fireHint('flare-tip','按空格发射信号弹，可眩晕并重创全场（数量有限）',4);
+}
+
+function spawnDeath(e){
+  const col = e.kind==='stalker'?'120,40,46':e.kind==='bulwark'?'70,82,110':'50,80,60';
+  const n=e.kind==='bulwark'?16:8;
+  for(let i=0;i<n;i++){
+    const a=rng()*Math.PI*2,sp=30+rng()*120;
+    G.particles.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+      life:.4+rng()*.4,max:.8,c:col,r:1.5+rng()*2.2});
+  }
+}
+function spawnImpact(x,y){
+  for(let i=0;i<12;i++){
+    const a=rng()*Math.PI*2,sp=40+rng()*140;
+    G.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+      life:.35+rng()*.3,max:.65,c:'255,100,80',r:2+rng()*2});
+  }
+}
+function spawnEmber(x,y,worth){
+  G.embers.push({x,y,worth,delay:.25+rng()*.2,spd:60});
+}
+function floater(x,y,text,color){
+  G.floaters.push({x,y,text,color,life:1.4,max:1.4});
+}
+
+/* ---------------- 渲染 ---------------- */
+function illumination(e){
+  if(G.flash>0.12) return 1;
+  const d=dist(e.x,e.y);
+  const ea=Math.atan2(e.y-CY,e.x-CX);
+  if(G.lampOn && d<=G.range && angDiff(ea,G.aim)<=G.halfAngle*Math.PI/180) return 1;
+  for(let s=0;s<G.sideLamps;s++){
+    const sa=G.sideAngle*(s===0?1:-1)+s*Math.PI;
+    if(d<=G.range*RULESET.sideLamp.rangeRatio && angDiff(ea,sa)<=RULESET.sideLamp.halfAngle*Math.PI/180) return .7;
+  }
+  if(d<RULESET.tower.glow){ const l=.12+.22*(1-d/RULESET.tower.glow); return l; }
+  return 0;
+}
+
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(G.shake>0) ctx.translate((rng()-.5)*G.shake,(rng()-.5)*G.shake);
+
+  // 天空 / 海面底色，随时段变化
+  const t=G?G.t:0;
+  const dayT = clamp((t-560)/40,0,1);   // 黎明渐亮
+  const grd=ctx.createRadialGradient(CX,CY-60,60,CX,CY,820);
+  grd.addColorStop(0, mix('#0b1a2e','#27394f',dayT*.7));
+  grd.addColorStop(.6,mix('#070f1d','#152238',dayT*.6));
+  grd.addColorStop(1,mix('#03070f','#0a1424',dayT*.5));
+  ctx.fillStyle=grd; ctx.fillRect(-20,-20,W+40,H+40);
+
+  if(!G){ return; }
+
+  // 暗雾层
+  ctx.save();
+  for(const f of G.fog){
+    ctx.globalAlpha=.9;
+    ctx.drawImage(SPR.fog,f.x-f.r,f.y-f.r,f.r*2,f.r*2);
+  }
+  ctx.restore();
+
+  // 调试射程圈
+  if(debug.showRange){
+    ctx.strokeStyle='rgba(255,196,94,.25)';ctx.setLineDash([6,8]);ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(CX,CY,G.range,0,7);ctx.stroke();ctx.setLineDash([]);
+  }
+
+  // 塔基微光
+  const tg=ctx.createRadialGradient(CX,CY,10,CX,CY,RULESET.tower.glow);
+  tg.addColorStop(0,'rgba(255,190,110,.18)');tg.addColorStop(1,'rgba(255,190,110,0)');
+  ctx.fillStyle=tg;ctx.beginPath();ctx.arc(CX,CY,RULESET.tower.glow,0,7);ctx.fill();
+
+  // 灯光锥（主）
+  ctx.globalCompositeOperation='lighter';
+  if(G.lampOn){ drawBeam(G.aim, G.range, G.halfAngle, .5, G.focus?G.halfAngle/2:null); }
+  for(let s=0;s<G.sideLamps;s++){
+    const sa=G.sideAngle*(s===0?1:-1)+s*Math.PI;
+    drawBeam(sa, G.range*RULESET.sideLamp.rangeRatio, RULESET.sideLamp.halfAngle, .22, null, true);
+  }
+  ctx.globalCompositeOperation='source-over';
+
+  // 雾被光照亮的暖色
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  for(const f of G.fog){
+    let lit=0;
+    const d=dist(f.x,f.y), fa=Math.atan2(f.y-CY,f.x-CX);
+    if(G.lampOn && d<G.range && angDiff(fa,G.aim)<G.halfAngle*Math.PI/180) lit=.5;
+    if(lit>0){ ctx.globalAlpha=lit*.5; ctx.tint='#ffd9a0'; drawWarmFog(f); }
+  }
+  ctx.restore();
+
+  // 敌人
+  for(const e of G.enemies) drawEnemy(e);
+
+  // 磷火
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  for(const m of G.embers){
+    const pulse=1+.25*Math.sin(G.t*8+m.x);
+    ctx.drawImage(SPR.ember,m.x-7*pulse,m.y-7*pulse,14*pulse,14*pulse);
+  }
+  ctx.restore();
+
+  // 塔
+  drawTower();
+
+  // 粒子
+  for(const p of G.particles){
+    ctx.globalAlpha=clamp(p.life/p.max,0,1);
+    ctx.fillStyle=`rgba(${p.c},1)`;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  // 浮字
+  ctx.textAlign='center';
+  for(const f of G.floaters){
+    ctx.globalAlpha=clamp(f.life/f.max,0,1);
+    ctx.font='700 17px "Noto Serif SC",serif';
+    ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,f.y);
+  }
+  ctx.globalAlpha=1;
+
+  // 信号弹白闪
+  if(G.flash>0){
+    ctx.fillStyle=`rgba(255,244,220,${G.flash*.75})`;
+    ctx.fillRect(-20,-20,W+40,H+40);
+  }
+  // 黎明光
+  if(dayT>0){
+    ctx.fillStyle=`rgba(255,214,150,${dayT*.5})`;
+    ctx.fillRect(-20,-20,W+40,H+40);
+  }
+  // 过热暗角
+  if(G.overheatLeft>0){
+    const vg=ctx.createRadialGradient(CX,CY,200,CX,CY,760);
+    vg.addColorStop(0,'rgba(255,60,40,0)');vg.addColorStop(1,`rgba(180,30,20,${.35*G.overheatLeft/RULESET.lamp.overheat})`);
+    ctx.fillStyle=vg;ctx.fillRect(-20,-20,W+40,H+40);
+  }
+}
+
+function drawWarmFog(f){
+  const c=SPR.fog;
+  ctx.globalAlpha=.12;
+  ctx.drawImage(c,f.x-f.r,f.y-f.r,f.r*2,f.r*2);
+}
+
+function drawBeam(angle,range,halfDeg,alpha,innerHalf,side){
+  const half=halfDeg*Math.PI/180;
+  const grd=ctx.createRadialGradient(CX,CY-30,20,CX,CY-30,range);
+  if(side){
+    grd.addColorStop(0,`rgba(210,235,255,${alpha*.7})`);
+    grd.addColorStop(.7,`rgba(180,220,255,${alpha*.25})`);
+    grd.addColorStop(1,'rgba(180,220,255,0)');
+  } else {
+    grd.addColorStop(0,`rgba(255,236,180,${alpha})`);
+    grd.addColorStop(.55,`rgba(255,200,100,${alpha*.32})`);
+    grd.addColorStop(1,'rgba(255,180,80,0)');
+  }
+  ctx.fillStyle=grd;
+  ctx.beginPath();
+  ctx.moveTo(CX,CY-30);
+  ctx.arc(CX,CY-30,range,angle-half,angle+half);
+  ctx.closePath();ctx.fill();
+  // 光束纹理
+  if(!side){
+    ctx.strokeStyle='rgba(255,230,170,.07)';ctx.lineWidth=2;
+    for(let i=-2;i<=2;i++){
+      const a=angle+i*half/3;
+      ctx.beginPath();ctx.moveTo(CX,CY-30);
+      ctx.lineTo(CX+Math.cos(a)*range,CY-30+Math.sin(a)*range);ctx.stroke();
+    }
+    if(innerHalf){
+      const grd2=ctx.createRadialGradient(CX,CY-30,10,CX,CY-30,range);
+      grd2.addColorStop(0,'rgba(255,246,210,.28)');grd2.addColorStop(1,'rgba(255,246,210,0)');
+      ctx.fillStyle=grd2;ctx.beginPath();ctx.moveTo(CX,CY-30);
+      ctx.arc(CX,CY-30,range,angle-innerHalf,angle+innerHalf);ctx.closePath();ctx.fill();
+    }
+  }
+}
+
+function drawEnemy(e){
+  const ill=illumination(e);
+  const x=e.x,y=e.y;
+  const stunned=e.stun>0;
+  // 黑暗中只露眼睛
+  if(ill<=0.06){
+    const spr=e.kind==='stalker'?SPR.eyeRed:e.kind==='bulwark'?SPR.eyeAmber:SPR.eyeTeal;
+    const s=e.kind==='bulwark'?30:22;
+    const wob=Math.sin(e.wob)*2;
+    ctx.drawImage(spr,x-s/2-3,y-s/2+wob,s,s);
+    ctx.drawImage(spr,x+s/2-7,y-s/2+wob,s,s);
+    if(e.kind==='bulwark'){
+      ctx.drawImage(spr,x-4,y-s/2-4,16,16);
+    }
+    return;
+  }
+  const bodyDark = e.kind==='stalker'?'#2a1216':e.kind==='bulwark'?'#1a2130':'#14241c';
+  const bodyLit  = e.kind==='stalker'?'#642c33':e.kind==='bulwark'?'#3c4862':'#33523d';
+  const bodyCol = mix(bodyDark,bodyLit,ill);
+  ctx.save();
+  if(stunned) ctx.globalAlpha=.85;
+  if(e.kind==='crawler'){
+    const wob=Math.sin(e.wob)*1.5;
+    ctx.fillStyle=bodyCol;
+    ctx.beginPath();ctx.ellipse(x,y+wob,13,10,0,0,7);ctx.fill();
+    // 触手
+    ctx.strokeStyle=bodyCol;ctx.lineWidth=2.5;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath();ctx.moveTo(x+i*6,y+6+wob);
+      ctx.quadraticCurveTo(x+i*9+(Math.sin(e.wob+i)*3),y+13,x+i*11,y+16);ctx.stroke();
+    }
+    eye(x-4,y-2+wob,'#d7fff6',ill);eye(x+4,y-2+wob,'#d7fff6',ill);
+  } else if(e.kind==='stalker'){
+    const wob=Math.sin(e.wob)*.25;
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(CY-y,CX-x)+Math.PI+wob);
+    ctx.fillStyle=bodyCol;
+    ctx.beginPath();ctx.moveTo(14,0);ctx.quadraticCurveTo(2,-7,-12,0);ctx.quadraticCurveTo(2,7,14,0);ctx.fill();
+    // 摆尾
+    ctx.strokeStyle=bodyCol;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(-10,0);
+    ctx.quadraticCurveTo(-18,Math.sin(e.wob)*6,-24,Math.sin(e.wob+1)*4);ctx.stroke();
+    ctx.restore();
+    eye(x+5,y-2,'#ff9a8a',ill,2.6);eye(x+5,y+2,'#ff9a8a',ill,2.6);
+  } else {
+    // bulwark 甲壳
+    ctx.fillStyle=bodyCol;
+    ctx.beginPath();ctx.arc(x,y,18,0,7);ctx.fill();
+    ctx.strokeStyle=mix('#0d1320','#52607e',ill);ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(x,y,12,0,7);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-15,y);ctx.lineTo(x+15,y);ctx.stroke();
+    eye(x-7,y-5,'#ffc080',ill,2.4);eye(x+7,y-5,'#ffc080',ill,2.4);
+    eye(x,y-9,'#ffc080',ill,2.2);eye(x-4,y+6,'#ffc080',ill,2);eye(x+5,y+6,'#ffc080',ill,2);
+  }
+  if(stunned){
+    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(x,y,e.radius+5,0,7);ctx.stroke();
+  }
+  if(e.flashed>0){
+    ctx.globalAlpha=e.flashed;ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.arc(x,y,e.radius,0,7);ctx.fill();ctx.globalAlpha=1;
+  }
+  ctx.restore();
+  // 血条（受照亮且受伤）
+  if(ill>.4 && e.hp<e.maxHp){
+    const w=e.kind==='bulwark'?34:22;
+    ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(x-w/2,y-e.radius-9,w,3.5);
+    ctx.fillStyle=e.kind==='bulwark'?'#ffb066':'#ff8a6b';
+    ctx.fillRect(x-w/2,y-e.radius-9,w*clamp(e.hp/e.maxHp,0,1),3.5);
+  }
+}
+function eye(x,y,color,ill,r=2.2){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle=color;ctx.globalAlpha=.55+.45*ill;
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.restore();
+}
+
+function drawTower(){
+  const over=G.overheatLeft>0;
+  // 塔身（梯形石台）
+  ctx.fillStyle='#101826';
+  ctx.beginPath();ctx.moveTo(CX-30,CY+46);ctx.lineTo(CX-20,CY-18);
+  ctx.lineTo(CX+20,CY-18);ctx.lineTo(CX+30,CY+46);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#18243a';
+  ctx.fillRect(CX-22,CY+2,44,6);ctx.fillRect(CX-21,CY+22,42,6);
+  // 灯室
+  const lc=over?'#5a1e18':(G.lampOn?'#ffd98a':'#7a5a32');
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const lg=ctx.createRadialGradient(CX,CY-34,2,CX,CY-34,over?22:30);
+  lg.addColorStop(0,over?'rgba(255,80,60,.9)':G.lampOn?'rgba(255,225,150,1)':'rgba(220,160,80,.5)');
+  lg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=lg;ctx.beginPath();ctx.arc(CX,CY-34,over?22:30,0,7);ctx.fill();
+  ctx.restore();
+  ctx.fillStyle=lc;
+  ctx.beginPath();ctx.arc(CX,CY-34,9,0,7);ctx.fill();
+  // 顶盖
+  ctx.fillStyle='#0c1320';
+  ctx.beginPath();ctx.moveTo(CX-15,CY-44);ctx.lineTo(CX,CY-56);ctx.lineTo(CX+15,CY-44);ctx.closePath();ctx.fill();
+  ctx.fillRect(CX-2,CY-64,4,10);
+  // 基座受击红光
+  if(G.shake>4){
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    ctx.fillStyle=`rgba(255,80,60,${G.shake/30})`;
+    ctx.beginPath();ctx.arc(CX,CY+30,40,0,7);ctx.fill();
+    ctx.restore();
+  }
+}
+
+function mix(a,b,t){
+  const pa=hex(a),pb=hex(b);
+  const r=Math.round(pa[0]+(pb[0]-pa[0])*t),g=Math.round(pa[1]+(pb[1]-pa[1])*t),bl=Math.round(pa[2]+(pb[2]-pa[2])*t);
+  return `rgb(${r},${g},${bl})`;
+}
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+
+/* ---------------- HUD ---------------- */
+const $=id=>document.getElementById(id);
+function syncHud(){
+  if(!G) return;
+  const remain=Math.max(0,RULESET.runSeconds-G.t);
+  $('clock').innerHTML=fmtTime(remain)+'<small>距天亮</small>';
+  let ph=PHASES[0][1];
+  for(const [tm,name] of PHASES){ if(G.t>=tm) ph=name; }
+  $('phase-name').textContent=ph;
+  $('kills').textContent=G.kills;
+  $('lv').textContent=G.lv+1;
+  const need=RULESET.xpNeed(G.lv);
+  $('xp-bar').firstElementChild.style.width=clamp(100*G.xp/need,0,100)+'%';
+  $('hull-bar').firstElementChild.style.width=clamp(100*G.hull/G.hullMax,0,100)+'%';
+  $('hull-txt').textContent=Math.max(0,Math.ceil(G.hull));
+  $('oil-bar').firstElementChild.style.width=clamp(100*G.oil/G.oilMax,0,100)+'%';
+  $('oil-bar').classList.toggle('low',G.oil<25||G.overheatLeft>0);
+  $('oil-txt').textContent=Math.ceil(G.oil);
+  $('flare-txt').textContent=G.flares;
+  $('flare-btn').disabled=G.flares<=0;
+  $('overheat-warn').classList.toggle('show',G.overheatLeft>0);
+}
+function fmtTime(s){
+  s=Math.ceil(s);const m=Math.floor(s/60),ss=s%60;
+  return `${m}:${String(ss).padStart(2,'0')}`;
+}
+
+/* ---------------- 主循环 ---------------- */
+function frame(ts){
+  rafId=requestAnimationFrame(frame);
+  if(!lastTs) lastTs=ts;
+  let dt=(ts-lastTs)/1000; lastTs=ts;
+  dt=Math.min(dt,.25);
+  acc+=dt;
+  let n=0;
+  while(acc>=STEP && n<5){
+    if(state==='playing') update(STEP);
+    acc-=STEP; n++;
+  }
+  render();
+  syncHud();
+}
+function startLoop(){
+  if(rafId) return;
+  rafId=requestAnimationFrame(frame);
+}
+function stopLoop(){
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId=null;
+}
+
+/* ---------------- 启动 ---------------- */
+newGame(); state='menu';
+render();
+(function showBest(){
+  let best=null;
+  try{ best=JSON.parse(localStorage.getItem('lighthouse-keeper-best-v1')||'null'); }catch(_){}
+  if(best && (best.time>0||best.kills>0)){
+    document.getElementById('best-record').innerHTML=
+      `最佳纪录：存活 <b>${fmtTime(best.time)}</b> · 最多击退 <b>${best.kills}</b> · 通关 <b>${best.wins||0}</b> 次`;
+  }
+})();
+</script>
+</body>
+</html>
