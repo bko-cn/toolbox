@@ -62,25 +62,26 @@ var CATS = [
 ];
 function catName(id){ for(var i=0;i<CATS.length;i++){ if(CATS[i].id===id) return CATS[i].name; } return id; }
 
-/* ================= 工具注册（待添加） ================= */
+// ================= 工具注册（待添加） =================
+// 目前列表为空，后续按下面的结构逐个 registerTool 即可
 var TOOLS = [];
 
-/*
-  添加一个工具的方式：
-  TOOLS.push({
-    id:'唯一英文短名',
-    name:'显示名称',
-    cat:'data | text | time | gen | dev | img',
-    tags:['标签1','标签2'],
-    desc:'一句话说明',
-    html:'工具页的卡片 HTML',
-    mount:function(root){ /* 在这里绑定输入、计算、输出 */ }
-  });
-*/
+function registerTool(t){ TOOLS.push(t); }
+
+// 添加工具的结构示例（拷贝后改字段即可）：
+// registerTool({
+//   id: 'unique-name',
+//   name: '显示名称',
+//   cat: 'data',             // data | text | time | gen | dev | img
+//   tags: ['标签1','标签2'],
+//   desc: '一句话说明',
+//   html: '<div class="card">...</div>',
+//   mount: function(root){ 在这里绑定输入、计算与输出 }
+// });
 
 /* ================= 导出到全局 ================= */
 window.TBX = {
   $:$, $$:$$, esc:esc, toast:toast, copyText:copyText, copyBtn:copyBtn,
-  errBox:errBox, icon:icon, CATS:CATS, catName:catName, TOOLS:TOOLS
+  errBox:errBox, icon:icon, CATS:CATS, catName:catName, TOOLS:TOOLS, registerTool:registerTool
 };
 })();

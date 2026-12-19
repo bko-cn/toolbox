@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>工具箱 · Toolbox</title>
+<meta name="description" content="一个深色风格的在线工具箱，所有工具在浏览器本地运行，数据不上传。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234fe3c1'/%3E%3Ctext x='16' y='23' font-size='19' font-family='monospace' font-weight='700' text-anchor='middle' fill='%2304070a'%3ET%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#080a0e">
-<meta name="description" content="一个深色风格的在线开发者工具箱，所有工具在浏览器本地运行，数据不上传。">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -18,7 +18,7 @@
   <aside id="side">
     <div class="brand">
       <span class="mark">T</span>
-      <div><b>工具箱</b><span>TOOLBOX / 13</span></div>
+      <div><b>工具箱</b><span>TOOLBOX</span></div>
     </div>
     <div class="side-label">分类</div>
     <ul class="cats" id="cats"></ul>
@@ -34,11 +34,11 @@
       <button class="dbtn" id="dburger" aria-label="菜单"><i></i><i></i><i></i></button>
       <div class="search">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-        <input id="q" type="text" placeholder="搜索工具，如 json / 时间戳 / 颜色" autocomplete="off">
+        <input id="q" type="text" placeholder="搜索工具" autocomplete="off">
         <kbd>/</kbd>
       </div>
       <div class="tb-right">
-        <span class="counter" id="counter">13 TOOLS</span>
+        <span class="counter" id="counter">0 TOOLS</span>
         <span class="pill"><i></i>LOCAL ONLY</span>
       </div>
     </div>
@@ -49,7 +49,6 @@
 <div id="toast"></div>
 
 <script src="app.js"></script>
-<script src="tools-b.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

@@ -49,11 +49,15 @@ function renderLibrary(){
   var total = 0;
   Object.keys(groups).forEach(function(k){ total += groups[k].length; });
 
-  var html = '<div class="lib-head"><h1>'+ (q? '搜索 “'+esc(q)+'”' : (activeCat==='all'? '全部工具' : catName(activeCat))) +
-    '</h1><p>'+total+' 个结果 · 所有运算在本地浏览器完成，不上传任何数据</p></div>';
+  var empty = TOOLS.length===0;
+  var html = '<div class="lib-head"><h1>'+
+    (empty? '工具箱' : (q? '搜索 “'+esc(q)+'”' : (activeCat==='all'? '全部工具' : catName(activeCat)))) +
+    '</h1><p>'+(empty? '0 个工具 · 框架已就绪，等待添加内容' : total+' 个结果 · 所有运算在本地浏览器完成，不上傅任何数据')+'</p></div>';
 
   if(!total){
-    html += '<div class="empty"><b>没有匹配的工具</b>换个关键词，或点左侧“全部工具”</div>';
+    html += empty
+      ? '<div class="empty"><b>这里还空着</b>结构、分类、搜索和路由都已就绪，放入工具后即刻可用</div>'
+      : '<div class="empty"><b>没有匹配的工具</b>换个关键词，或点左侧“全部工具”</div>';
   }
 
   (activeCat==='all'? CATS.map(function(c){ return c.id; }) : [activeCat]).forEach(function(cid){
@@ -74,7 +78,7 @@ function renderLibrary(){
   var qv = document.getElementById('q').value;
   view.innerHTML = html;
   document.getElementById('q').value = qv;
-  document.getElementById('counter').textContent = total+' TOOLS';
+  document.getElementById('counter').textContent = (empty? '0 TOOLS' : total+' TOOLS');
   window.scrollTo(0,0);
 }
 
