@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工具箱 · Toolbox</title>
+<meta name="description" content="一个深色风格的在线开发者工具箱，所有工具在浏览器本地运行，数据不上传。">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="shell">
+  <!-- ===== 侧栏 ===== -->
+  <aside id="side">
+    <div class="brand">
+      <span class="mark">T</span>
+      <div><b>工具箱</b><span>TOOLBOX / 13</span></div>
+    </div>
+    <div class="side-label">分类</div>
+    <ul class="cats" id="cats"></ul>
+    <div class="side-foot">
+      <div><i></i>纯前端运行</div>
+      <div>数据不出浏览器</div>
+    </div>
+  </aside>
+
+  <!-- ===== 主区 ===== -->
+  <div class="main">
+    <div class="topbar">
+      <button class="dbtn" id="dburger" aria-label="菜单"><i></i><i></i><i></i></button>
+      <div class="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input id="q" type="text" placeholder="搜索工具，如 json / 时间戳 / 颜色" autocomplete="off">
+        <kbd>/</kbd>
+      </div>
+      <div class="tb-right">
+        <span class="counter" id="counter">13 TOOLS</span>
+        <span class="pill"><i></i>LOCAL ONLY</span>
+      </div>
+    </div>
+    <div id="view"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
