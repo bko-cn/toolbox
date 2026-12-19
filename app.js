@@ -47,6 +47,7 @@ var ICONS = {
   gen:'<path d="m12 3 2.2 5.1 5.5.5-4.2 3.6 1.3 5.4L12 14.8 7.2 17.6l1.3-5.4L4.3 8.6l5.5-.5L12 3Z"/>',
   dev:'<path d="m8.5 8.5-4 3.5 4 3.5M15.5 8.5l4 3.5-4 3.5M13.5 5.5l-3 13"/>',
   img:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 4.6-4.2 3.2 2.9 3-2.7L20 17.5"/>',
+  game:'<rect x="2.5" y="7" width="19" height="10" rx="4"/><path d="M7.5 10v4M5.5 12h4"/><circle cx="16" cy="11" r=".9"/><circle cx="18" cy="13.5" r=".9"/>',
   all:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>'
 };
 function icon(k){ return '<svg viewBox="0 0 24 24">'+(ICONS[k]||ICONS.dev)+'</svg>'; }
@@ -58,26 +59,37 @@ var CATS = [
   {id:'time', name:'时间日期'},
   {id:'gen',  name:'生成器'},
   {id:'dev',  name:'开发辅助'},
-  {id:'img',  name:'图片'}
+  {id:'img',  name:'图片'},
+  {id:'game', name:'游戏下载'}
 ];
 function catName(id){ for(var i=0;i<CATS.length;i++){ if(CATS[i].id===id) return CATS[i].name; } return id; }
 
-// ================= 工具注册（待添加） =================
-// 目前列表为空，后续按下面的结构逐个 registerTool 即可
+// ================= 条目注册 =================
 var TOOLS = [];
 
 function registerTool(t){ TOOLS.push(t); }
 
-// 添加工具的结构示例（拷贝后改字段即可）：
+// 已收录：BLACKOUT SWAT（外部下载页，不自建页面）
+registerTool({
+  id: 'blackout-swat',
+  name: 'BLACKOUT SWAT',
+  cat: 'game',
+  tags: ['战术射击','r109','8.71 MB'],
+  desc: '单文件免安装的训练场景，8.7 MB 双击即玩',
+  link: 'https://bko-cn.github.io/bko/d/'
+});
+
+// 添加条目的结构示例（拷贝后改字段即可）：
 // registerTool({
 //   id: 'unique-name',
 //   name: '显示名称',
-//   cat: 'data',             // data | text | time | gen | dev | img
+//   cat: 'data',             // data | text | time | gen | dev | img | game
 //   tags: ['标签1','标签2'],
 //   desc: '一句话说明',
 //   html: '<div class="card">...</div>',
 //   mount: function(root){ 在这里绑定输入、计算与输出 }
 // });
+// 如果是跳到外部页面，只写 link，把 html / mount 去掉。
 
 /* ================= 导出到全局 ================= */
 window.TBX = {

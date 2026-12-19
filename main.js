@@ -33,6 +33,17 @@ function renderCats(){
 
 var view = document.getElementById('view');
 
+function tileHTML(t){
+  var ext = !!t.link;
+  return '<a class="tile" href="'+(ext? esc(t.link) : '#/tool/'+t.id)+'"'+
+    (ext? ' target="_blank" rel="noopener noreferrer"' : '')+'>'+
+    '<span class="ticon">'+icon(t.cat)+'</span>'+
+    '<span class="tname">'+esc(t.name)+(ext? '<span class="ext">↗</span>' : '')+'</span>'+
+    '<span class="tdesc">'+esc(t.desc)+'</span>'+
+    '<span class="tfoot">'+t.tags.map(function(g){ return '<span class="tag">'+esc(g)+'</span>'; }).join('')+'</span>'+
+  '</a>';
+}
+
 function renderLibrary(){
   var q = (document.getElementById('q').value||'').trim().toLowerCase();
   var groups = {};
@@ -51,40 +62,33 @@ function renderLibrary(){
 
   var empty = TOOLS.length===0;
   var html = '<div class="lib-head"><h1>'+
-    (empty? '工具箱' : (q? '搜索 “'+esc(q)+'”' : (activeCat==='all'? '全部工具' : catName(activeCat)))) +
-    '</h1><p>'+(empty? '0 个工具 · 框架已就绪，等待添加内容' : total+' 个结果 · 所有运算在本地浏览器完成，不上傅任何数据')+'</p></div>';
+    (empty? '工具箱' : (q? '搜索 “'+esc(q)+'”' : (activeCat==='all'? '全部内容' : catName(activeCat)))) +
+    '</h1><p>'+(empty? '0 个条目 · 框架已就绪，等待添加内容' : total+' 个结果 · 标注 ↗ 的条目在新标签页打开')+'</p></div>';
 
   if(!total){
     html += empty
-      ? '<div class="empty"><b>这里还空着</b>结构、分类、搜索和路由都已就绪，放入工具后即刻可用</div>'
-      : '<div class="empty"><b>没有匹配的工具</b>换个关键词，或点左侧“全部工具”</div>';
+      ? '<div class="empty"><b>这里还空着</b>结构、分类、搜索和路由都已就绪，放入条目后即刻可用</div>'
+      : '<div class="empty"><b>没有匹配的内容</b>换个关键词，或点左侧“全部工具”</div>';
   }
 
   (activeCat==='all'? CATS.map(function(c){ return c.id; }) : [activeCat]).forEach(function(cid){
     var arr = groups[cid];
     if(!arr||!arr.length) return;
     html += '<div class="cat-block"><div class="cat-title">'+catName(cid)+' <span>('+arr.length+')</span></div><div class="grid">';
-    arr.forEach(function(t){
-      html += '<a class="tile" href="#/tool/'+t.id+'">'+
-        '<span class="ticon">'+icon(t.cat)+'</span>'+
-        '<span class="tname">'+esc(t.name)+'</span>'+
-        '<span class="tdesc">'+esc(t.desc)+'</span>'+
-        '<span class="tfoot">'+t.tags.map(function(g){ return '<span class="tag">'+esc(g)+'</span>'; }).join('')+'</span>'+
-      '</a>';
-    });
+    arr.forEach(function(t){ html += tileHTML(t); });
     html += '</div></div>';
   });
 
   var qv = document.getElementById('q').value;
   view.innerHTML = html;
   document.getElementById('q').value = qv;
-  document.getElementById('counter').textContent = (empty? '0 TOOLS' : total+' TOOLS');
+  document.getElementById('counter').textContent = (empty? '0 ITEMS' : total+' ITEMS');
   window.scrollTo(0,0);
 }
 
 function renderTool(id){
   var t = byId[id];
-  if(!t){ location.hash='#/'; return; }
+  if(!t || t.link){ location.hash='#/'; return; }
   view.innerHTML = '<div class="tool">'+
     '<div class="crumb"><a href="#/">工具箱</a> / <span>'+catName(t.cat)+'</span> / <b style="color:#a9b6c8;font-weight:400">'+esc(t.name)+'</b></div>'+
     '<h2>'+esc(t.name)+'</h2>'+
@@ -103,7 +107,7 @@ function renderTool(id){
 
 function route(){
   var h = location.hash || '#/';
-  var m = h.match(/^#\/tool\/([a-z0-9_]+)$/i);
+  var m = h.match(/^#\/tool\/([a-z0-9_-]+)$/i);
   if(m){ renderTool(m[1].toLowerCase()); }
   else { renderCats(); renderLibrary(); }
 }
