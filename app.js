@@ -63,7 +63,7 @@ function catName(id){ for(var i=0;i<CATS.length;i++){ if(CATS[i].id===id) return
 
 var TOOLS = [];
 
-/* --- 1. JSON 格式化 --- */
+/* --- JSON 格式化 --- */
 TOOLS.push({
   id:'json', name:'JSON 格式化', cat:'data', tags:['JSON','校验'],
   desc:'格式化、压缩与语法校验，出错时给出位置提示。',
@@ -129,7 +129,7 @@ TOOLS.push({
   }
 });
 
-/* --- 2. Base64 --- */
+/* --- Base64 --- */
 TOOLS.push({
   id:'base64', name:'Base64 编解码', cat:'data', tags:['Base64','UTF-8'],
   desc:'支持中文的 UTF-8 编码与解码，可切换 URL 安全字符集。',
@@ -179,7 +179,7 @@ TOOLS.push({
   }
 });
 
-/* --- 3. URL 编解码 --- */
+/* --- URL 编解码 --- */
 TOOLS.push({
   id:'url', name:'URL 编解码', cat:'data', tags:['encodeURI','查询参数'],
   desc:'整串编解码，或解析查询参数为键值表。',
@@ -215,7 +215,7 @@ TOOLS.push({
   }
 });
 
-/* --- 4. 文本统计 --- */
+/* --- 文本统计 --- */
 TOOLS.push({
   id:'count', name:'文本统计', cat:'text', tags:['字数','行数'],
   desc:'实时统计字符、中文字数、单词、行数与 UTF-8 字节。',
@@ -251,7 +251,7 @@ TOOLS.push({
   }
 });
 
-/* --- 5. 命名与大小写 --- */
+/* --- 命名与大小写 --- */
 TOOLS.push({
   id:'case', name:'命名与大小写', cat:'text', tags:['驼峰','下划线'],
   desc:'大写、小写、标题式、驼峰、下划线、短横线互相转换。',
@@ -316,3 +316,10 @@ TOOLS.push({
     $('#kCopy',root).appendChild(copyBtn(function(){ return res; }));
   }
 });
+
+/* ================= 导出到全局 ================= */
+window.TBX = {
+  $:$, $$:$$, esc:esc, toast:toast, copyText:copyText, copyBtn:copyBtn,
+  errBox:errBox, icon:icon, CATS:CATS, catName:catName, TOOLS:TOOLS
+};
+})();
