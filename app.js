@@ -69,7 +69,17 @@ var TOOLS = [];
 
 function registerTool(t){ TOOLS.push(t); }
 
-// 已收录：BLACKOUT SWAT（外部下载页，不自建页面）
+// 已收录：BLACKOUT SWAT 网页版（浏览器直接玩，不自建页面）
+registerTool({
+  id: 'blackout-swat-web',
+  name: 'BLACKOUT SWAT 网页版',
+  cat: 'game',
+  tags: ['网页版','免安装','FPS'],
+  desc: '直接在浏览器里开打的战术射击训练场，打开即玩',
+  link: 'https://bko-cn.github.io/bko/'
+});
+
+// 已收录：BLACKOUT SWAT 下载页（单文件 html）
 registerTool({
   id: 'blackout-swat',
   name: 'BLACKOUT SWAT',
